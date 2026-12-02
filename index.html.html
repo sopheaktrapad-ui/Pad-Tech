@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAD-TECH | វិទ្យាល័យព្រះអង្គឌួង - ថ្នាលបច្ចេកវិទ្យាព័ត៌មាន (9A–9F)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Kantumruy Pro', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #192078;
+      color: #ffffff;
+    }
+    .code-font {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .pad-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pad-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -8px rgba(25, 32, 120, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- API Config Modal -->
+  <div id="api-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-[#192078]"></i>
+          ការកំណត់ការភ្ជាប់ Google Apps Script API
+        </h3>
+        <button id="close-api-modal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 mb-3">
+        បិទភ្ជាប់ Web App URL ពី Google Apps Script (<span class="code-font text-xs bg-slate-100 px-1.5 py-0.5 rounded">https://script.google.com/macros/s/.../exec</span>) ដើម្បីភ្ជាប់ទិន្នន័យផ្ទាល់ជាមួយ Google Sheets ឬទុកទទេដើម្បីប្រើប្រាស់ទិន្នន័យសាកល្បង (Demo Mode)។
+      </p>
+      <label class="block text-sm font-medium text-slate-700 mb-1">Apps Script Web App URL</label>
+      <input id="api-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#192078] focus:border-[#192078] outline-none mb-4" />
+      <div class="flex flex-wrap justify-end gap-2">
+        <button id="reset-demo-btn" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          ប្រើ Demo Mode
+        </button>
+        <button id="save-api-btn" class="px-4 py-2 rounded-xl bg-[#192078] text-white text-sm font-medium hover:bg-[#121759]">
+          រក្សាទុកការភ្ជាប់
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navbar (PAD-TECH Style) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand + Logo -->
+      <button id="nav-home-brand" class="flex items-center gap-3 min-w-0 text-left">
+        <img
+          src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi0eq_F-oqXO08ELAr24m23yusEnqYkEm40NXjpW2UVUHxyO_T9TeSqErkqMXDxb8UkTPZC0qD3QgswPxsnSK2yA4wS3wmJK23pngyhNk8srlGQNteGeMhcZumxzhmO0Z5D04kcBS2ER3IZGUdXw7Z0smDPbyVDTs7u3wydTQ8fKQO28lrdyHb1GGDmW74i/s320/photo_2024-10-04_20-06-45-removebg-preview.png"
+          alt="PAD-TECH Logo"
+          class="w-10 h-10 object-contain shrink-0"
+        />
+        <span class="text-lg font-bold tracking-tight text-slate-900">PAD-TECH</span>
+      </button>
+
+      <!-- Top Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-700">
+        <button data-quick-nav="home" class="hover:text-[#192078] font-bold text-slate-900 transition">ទំព័រដើម</button>
+        <button data-quick-nav="worksheets" class="hover:text-[#192078] transition">កម្រងស្នាដៃសិស្ស</button>
+        <button data-quick-nav="submit" class="hover:text-[#192078] transition">ថ្នាលស្វ័យសិក្សា</button>
+        <button data-quick-nav="grades" class="hover:text-[#192078] transition">ពិន្ទុ</button>
+        <button data-quick-nav="resources" class="hover:text-[#192078] transition">ឯកសារជំនួយ</button>
+        <button data-quick-nav="textbook" class="hover:text-[#192078] transition">សៀវភៅសិក្សាគោល</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="mode-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Demo Mode
+        </span>
+        <button id="open-api-modal" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" title="ការកំណត់ API">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <div id="user-pill" class="hidden items-center gap-2 pl-2 border-l border-slate-200">
+          <div class="text-right hidden sm:block">
+            <div id="nav-user-name" class="text-xs font-semibold text-slate-900"></div>
+            <div id="nav-user-role" class="text-[11px] text-slate-500"></div>
+          </div>
+          <button id="logout-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            ចាកចេញ
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Deep Navy Hero Banner (Matching PAD-TECH Reference) -->
+  <section class="bg-[#192078] text-white pt-10 pb-20 px-4 rounded-b-[2.25rem] shadow-md">
+    <div class="max-w-5xl mx-auto text-center">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-wide mb-2">វិទ្យាល័យព្រះអង្គឌួង</h1>
+      <p class="text-base sm:text-lg font-medium text-blue-100 mb-3">ថ្នាលបច្ចេកវិទ្យាព័ត៌មាន</p>
+      <div class="inline-flex flex-wrap items-center justify-center gap-2 text-xs bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-full text-blue-100">
+        <span>កម្មវិធីសាលារៀនជំនាន់ថ្មី (NGS)</span>
+        <span>•</span>
+        <span>Python &amp; Google Colab</span>
+        <span>•</span>
+        <span>ថ្នាក់ទី៩ (9A–9F)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Overlapping 6-Card Portal Grid (3x2) -->
+  <section class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-12 z-10">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <button data-quick-nav="worksheets" class="pad-card bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="trophy" class="w-6 h-6"></i>
+        </div>
+        <span class="text-sm font-bold text-[#192078]">ស្នាដៃសិស្ស &amp; Colab</span>
+      </button>
+
+      <button data-quick-nav="grades" class="pad-card bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-12 h-12 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="user-check" class="w-6 h-6"></i>
+        </div>
+        <span class="text-sm font-bold text-[#192078]">ពិនិត្យពិន្ទុ</span>
+      </button>
+
+      <button data-quick-nav="submit" class="pad-card bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-12 h-12 rounded-xl bg-cyan-500 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="laptop" class="w-6 h-6"></i>
+        </div>
+        <span class="text-sm font-bold text-[#192078]">ស្វ័យសិក្សា &amp; ប្រគល់កិច្ចការ</span>
+      </button>
+
+      <button data-quick-nav="resources" class="pad-card bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-12 h-12 rounded-xl bg-amber-400 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="folder-open" class="w-6 h-6"></i>
+        </div>
+        <span class="text-sm font-bold text-[#192078]">ឯកសារជំនួយ</span>
+      </button>
+
+      <button data-quick-nav="textbook" class="pad-card bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-12 h-12 rounded-xl bg-purple-700 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="book-open" class="w-6 h-6"></i>
+        </div>
+        <span class="text-sm font-bold text-[#192078]">សៀវភៅសិក្សាគោល</span>
+      </button>
+
+      <button data-quick-nav="teacher-tools" class="pad-card bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
+        <div class="w-12 h-12 rounded-xl bg-blue-500 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+        </div>
+        <span class="text-sm font-bold text-[#192078]">កំណត់ត្រាបង្រៀន &amp; ចែកក្រុម</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- LOGIN & REPORT SECTION (When Unauthenticated) -->
+  <main id="login-view" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- របាយការណ៍សិក្សា Card (Matching Screenshot Bottom Section) -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold text-blue-600 flex items-center gap-2">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          របាយការណ៍សិក្សា (ថ្នាក់ទី៩: 9A–9F)
+        </h2>
+        <span class="text-xs text-slate-500">សិស្សសរុប ១៩៧ នាក់ • ឆ្នាំសិក្សា ២០២៦-២០២៧</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+        <!-- Quick Summary Stats -->
+        <div class="lg:col-span-2 grid grid-cols-2 gap-3">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">ថ្នាក់រៀនសរុប</div>
+            <div class="text-xl font-bold text-[#192078]">៦ ថ្នាក់ (9A–9F)</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">សន្លឹកកិច្ចការ Colab</div>
+            <div id="public-ws-count" class="text-xl font-bold text-orange-600">3 មេរៀន</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 col-span-2">
+            <div class="text-xs text-slate-500 mb-1">សិស្សប្រគល់កិច្ចការរួច</div>
+            <div class="text-sm font-semibold text-slate-700">សូមចូលគណនីខាងស្តាំដើម្បីមើលពិន្ទុ ប្រគល់កិច្ចការ ឬគ្រប់គ្រងថ្នាក់។</div>
+          </div>
+        </div>
+
+        <!-- Login Box -->
+        <div class="lg:col-span-3 bg-slate-50 rounded-2xl p-5 border border-slate-200">
+          <h3 class="text-base font-bold text-slate-900 mb-1">ចូលប្រើប្រាស់ប្រព័ន្ធ (Student &amp; Teacher Login)</h3>
+          <p class="text-xs text-slate-500 mb-4">បញ្ចូលអត្តលេខសិស្ស (ឧ. 18822) ឬគណនីគ្រូបង្រៀន</p>
+
+          <form id="login-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">អត្តលេខ (ID)</label>
+              <input id="login-id" type="text" required placeholder="18822 ឬ TEACHER_01"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-[#192078] outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">លេខសម្ងាត់ (PIN)</label>
+              <input id="login-pin" type="password" required placeholder="••••"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-[#192078] outline-none" />
+            </div>
+            <button type="submit" class="py-2 px-4 rounded-xl bg-[#192078] hover:bg-[#121759] text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              ចូលប្រព័ន្ធ
+            </button>
+          </form>
+
+          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-500 mr-1">សាកល្បងរហ័ស៖</span>
+            <button type="button" id="demo-student-btn" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-[#192078] text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+              គណនីសិស្ស (9A - 18822)
+            </button>
+            <button type="button" id="demo-teacher-btn" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-800 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              គណនីគ្រូបង្រៀន
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- APP SHELL (Authenticated) -->
+  <div id="app-shell" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Navigation Tabs -->
+    <nav id="app-tabs" class="flex flex-wrap gap-2 mb-6 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs"></nav>
+
+    <!-- Dynamic Tab Content -->
+    <div id="tab-content" class="space-y-6"></div>
+  </div>
+
+  <!-- Grading Modal (Teacher) -->
+  <div id="grade-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">ពិនិត្យ និងវាយតម្លៃកិច្ចការសិស្ស</h3>
+        <button id="close-grade-modal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="grade-modal-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ១. ការកំណត់ និងទិន្នន័យសាកល្បង (Configuration & Grade 9A-9F Real Sample)
+    // =========================================================================
+    const APP_CONFIG = {
+      DEFAULT_API_URL: "https://script.google.com/macros/s/AKfycbzqIAY0Eu2q9rfRvDp82Zln22m6-q0QL5a-utkJVewM5mDIzGpBuaZdXFEj6Eg_TVx9iw/exec", // បញ្ចូល Apps Script Web App URL នៅទីនេះពេល Deploy ទៅ GitHub/Vercel
+      STORAGE_KEY: "pad_tech_grade9_state_v2",
+      API_URL_KEY: "pad_ict_api_url_v1"
+    };
+
+    const GRADE_9_CLASSES = ["9A", "9B", "9C", "9D", "9E", "9F"];
+
+    const INITIAL_DEMO_DATA = {
+      students: [
+        { Student_ID: "18822", Full_Name: "ខាន់ ម៉ារីណា", Gender: "ស្រី", Class: "9A", Email: "18822@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18845", Full_Name: "ដាត សុខារ៉ាវី", Gender: "ស្រី", Class: "9A", Email: "18845@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18824", Full_Name: "គង់ សមកក្កដា", Gender: "ស្រី", Class: "9A", Email: "18824@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18857", Full_Name: "ថន សុវណ្ណរិទ្ធ", Gender: "ប្រុស", Class: "9B", Email: "18857@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18878", Full_Name: "នី បុណ្ណវឌ្ឍន៍", Gender: "ប្រុស", Class: "9B", Email: "18878@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "20372", Full_Name: "កាន់ ពេជ្រសុនីតា", Gender: "ស្រី", Class: "9C", Email: "20372@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18911", Full_Name: "ម៉ុង សុខហេង", Gender: "ប្រុស", Class: "9C", Email: "18911@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18890", Full_Name: "ផន ចន្ទធីតា", Gender: "ស្រី", Class: "9D", Email: "18890@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18945", Full_Name: "រិទ្ធ បញ្ញារស្មី", Gender: "ស្រី", Class: "9D", Email: "18945@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "20379", Full_Name: "នៅ វឌ្ឍនា", Gender: "ប្រុស", Class: "9E", Email: "20379@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "18983", Full_Name: "សាយ រ៉ូបាន", Gender: "ប្រុស", Class: "9E", Email: "18983@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "20092", Full_Name: "ចន្ថា ឬទ្ធីសក្តិ", Gender: "ប្រុស", Class: "9F", Email: "20092@pad.edu.kh", PIN: "1234" },
+        { Student_ID: "20387", Full_Name: "ហោ ច័ន្ទសាណា", Gender: "ស្រី", Class: "9F", Email: "20387@pad.edu.kh", PIN: "1234" }
+      ],
+      worksheets: [
+        {
+          Worksheet_ID: "WS_C2_S01",
+          Chapter: "ជំពូកទី២",
+          Session: "វគ្គទី០១",
+          Title: "WS_ជំពូកទី២_វគ្គទី០១_សេចក្តីផ្តើមអំពីComputational_Thinking",
+          Type: "Individual",
+          Colab_URL: "https://colab.research.google.com/drive/1o4S-Ao7ncqIevv2Q6HPaeS0bZDaSxTmk",
+          Due_Date: "2026-12-10",
+          Max_Score: 100,
+          Test_Rules_JSON: JSON.stringify({ requiredKeywords: ["print"], minLines: 2 }),
+          Status: "Published"
+        },
+        {
+          Worksheet_ID: "WS_C2_S05",
+          Chapter: "ជំពូកទី២",
+          Session: "វគ្គទី០៥",
+          Title: "WS_បុគ្គល_ជំពូកទី២_វគ្គទី០៥_ការរចនាក្បួនដោះស្រាយAlgorithm_Design",
+          Type: "Individual",
+          Colab_URL: "https://colab.research.google.com/drive/1X0yofATwPHY2nKt1vWPmqHtIKCc_-dE9",
+          Due_Date: "2026-12-14",
+          Max_Score: 100,
+          Test_Rules_JSON: JSON.stringify({ requiredKeywords: ["def", "return"], minLines: 4 }),
+          Status: "Published"
+        },
+        {
+          Worksheet_ID: "WS_C9_S06",
+          Chapter: "ជំពូកទី៩",
+          Session: "វគ្គទី០៦",
+          Title: "WS_បុគ្គល_ជំពូកទី៩_វគ្គទី០៦_Labប្រព័ន្ធគ្រប់គ្រងពិន្ទុសិស្សនិងសង្ខេបជំពូក៩",
+          Type: "Group",
+          Colab_URL: "https://colab.research.google.com/drive/1rZMd7MrhiWML62m54vShthFDw-CDAunU",
+          Due_Date: "2026-12-20",
+          Max_Score: 100,
+          Test_Rules_JSON: JSON.stringify({ requiredKeywords: ["def", "for", "print"], minLines: 6 }),
+          Status: "Published"
+        }
+      ],
+      submissions: [
+        {
+          Submission_ID: "SUB_1001",
+          Timestamp: "2026-12-01 14:20:00",
+          Student_ID: "18822",
+          Student_Name: "ខាន់ ម៉ារីណា",
+          Class: "9A",
+          Worksheet_ID: "WS_C2_S01",
+          Colab_Link: "https://colab.research.google.com/drive/sample_18822_c2s01",
+          Code_Snippet: "name = 'សិស្សថ្នាក់ 9A'\nprint('សួស្តី', name)",
+          Status: "Graded",
+          Auto_Score: 100,
+          Final_Score: 95,
+          Feedback: "កូដដំណើរការល្អ និងមានរបៀបរៀបរយ។",
+          Group_Name: ""
+        },
+        {
+          Submission_ID: "SUB_1002",
+          Timestamp: "2026-12-02 09:15:00",
+          Student_ID: "18845",
+          Student_Name: "ដាត សុខារ៉ាវី",
+          Class: "9A",
+          Worksheet_ID: "WS_C2_S01",
+          Colab_Link: "https://colab.research.google.com/drive/sample_18845_c2s01",
+          Code_Snippet: "print('Computational Thinking Lab 1')",
+          Status: "Submitted",
+          Auto_Score: 50,
+          Final_Score: 50,
+          Feedback: "លទ្ធផលតេស្តស្វ័យប្រវត្តិ (1/2): ចំនួនបន្ទាត់កូដតិចជាងការរំពឹងទុក",
+          Group_Name: ""
+        },
+        {
+          Submission_ID: "SUB_1003",
+          Timestamp: "2026-12-02 10:05:00",
+          Student_ID: "18857",
+          Student_Name: "ថន សុវណ្ណរិទ្ធ",
+          Class: "9B",
+          Worksheet_ID: "WS_C2_S05",
+          Colab_Link: "https://colab.research.google.com/drive/sample_18857_c2s05",
+          Code_Snippet: "def calc_avg(a, b):\n    total = a + b\n    return total / 2\nprint(calc_avg(80, 90))",
+          Status: "Graded",
+          Auto_Score: 100,
+          Final_Score: 100,
+          Feedback: "ប្រើប្រាស់អនុគមន៍ def និង return បានត្រឹមត្រូវឥតខ្ចោះ!",
+          Group_Name: ""
+        },
+        {
+          Submission_ID: "SUB_1004",
+          Timestamp: "2026-12-02 11:20:00",
+          Student_ID: "20092",
+          Student_Name: "ចន្ថា ឬទ្ធីសក្តិ",
+          Class: "9F",
+          Worksheet_ID: "WS_C2_S01",
+          Colab_Link: "https://colab.research.google.com/drive/sample_20092_c2s01",
+          Code_Snippet: "x = 10\ny = 20\nprint('Sum =', x + y)",
+          Status: "Graded",
+          Auto_Score: 100,
+          Final_Score: 92,
+          Feedback: "ល្អណាស់!",
+          Group_Name: ""
+        }
+      ],
+      groups: [
+        {
+          Group_ID: "GRP_01",
+          Worksheet_ID: "WS_C9_S06",
+          Class: "9A",
+          Group_Name: "ក្រុមទី ១",
+          Member_IDs: "18822, 18845, 18824",
+          Member_Names: "ខាន់ ម៉ារីណា, ដាត សុខារ៉ាវី, គង់ សមកក្កដា",
+          Group_Colab_URL: "https://colab.research.google.com/drive/1rZMd7MrhiWML62m54vShthFDw-CDAunU",
+          Created_At: "2026-12-01 08:30"
+        }
+      ],
+      lessonLogs: [
+        {
+          Log_ID: "LOG_01",
+          Date: "2026-12-02",
+          Class: "9A",
+          Chapter_Session: "ជំពូកទី២ វគ្គទី០៥",
+          Topic: "ការរចនាក្បួនដោះស្រាយ (Algorithm Design)",
+          Attendance: "33/33",
+          Notes: "សិស្សអនុវត្តផ្ទាល់លើ Google Colab បានល្អ ៨៥%។",
+          Status: "Completed"
+        }
+      ],
+      resources: [
+        {
+          Resource_ID: "RES_1",
+          Category: "Worksheet",
+          Title: "ថតសន្លឹកកិច្ចការ Google Colab ទាំងអស់",
+          Drive_URL: "https://drive.google.com/drive/folders/19yuceUX5bW5q5oBXjPFy9gVb8eR388Ot",
+          Updated_At: "2026-12-02"
+        },
+        {
+          Resource_ID: "RES_2",
+          Category: "Slides",
+          Title: "ថតស្លាយបង្រៀន ICT ថ្នាក់ទី៩",
+          Drive_URL: "https://drive.google.com/drive/folders/11Cv4qi5BjVeTvZrB51zofAa7sxj7-urg",
+          Updated_At: "2026-12-02"
+        },
+        {
+          Resource_ID: "RES_3",
+          Category: "Lesson Plan",
+          Title: "ថតកិច្ចតែងការបង្រៀន ២០២៦-២០២៧",
+          Drive_URL: "https://drive.google.com/drive/folders/1rik335Ozoxibo-o-XX8SQiC-1L57QIzB",
+          Updated_At: "2026-12-02"
+        },
+        {
+          Resource_ID: "RES_4",
+          Category: "Textbook",
+          Title: "សៀវភៅសិក្សាគោល ICT ថ្នាក់ទី៩",
+          Drive_URL: "https://drive.google.com/drive/folders/1nsuoS7CdA8nszkjb6nUaSFjsfwFOtPki",
+          Updated_At: "2026-12-02"
+        },
+        {
+          Resource_ID: "RES_5",
+          Category: "Student Data",
+          Title: "បញ្ជីឈ្មោះសិស្ស ២០២៦-២០២៧ (9A–9F)",
+          Drive_URL: "https://docs.google.com/spreadsheets/d/1kA5UXZGcAF7KPUBkDhp_o2a1ooGucZS2/edit",
+          Updated_At: "2026-12-02"
+        }
+      ]
+    };
+
+    let state = {
+      apiUrl: "",
+      user: null,
+      activeTab: "",
+      data: JSON.parse(JSON.stringify(INITIAL_DEMO_DATA)),
+      filters: {
+        wsChapter: "ALL",
+        wsSearch: "",
+        subClass: "ALL",
+        subStatus: "ALL",
+        gbClass: "ALL"
+      },
+      spinnerAngle: 0,
+      isSpinning: false,
+      lastGeneratedGroups: []
+    };
+
+    function loadPersistedState() {
+      try {
+        const savedUrl = localStorage.getItem(APP_CONFIG.API_URL_KEY);
+        if (savedUrl) state.apiUrl = savedUrl;
+        else state.apiUrl = APP_CONFIG.DEFAULT_API_URL;
+
+        const savedData = localStorage.getItem(APP_CONFIG.STORAGE_KEY);
+        if (savedData && !state.apiUrl) {
+          state.data = JSON.parse(savedData);
+        }
+      } catch (e) {}
+      updateModeBadge();
+      const wsCntEl = document.getElementById("public-ws-count");
+      if (wsCntEl) wsCntEl.textContent = `${state.data.worksheets.length} មេរៀន`;
+    }
+
+    function saveDemoData() {
+      if (state.apiUrl) return;
+      try {
+        localStorage.setItem(APP_CONFIG.STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {}
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById("mode-badge");
+      if (state.apiUrl) {
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200";
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Google Sheets';
+      } else {
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200";
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Demo Mode';
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const colors = {
+        success: "bg-emerald-700 text-white",
+        error: "bg-rose-700 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      const el = document.createElement("div");
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+
+    async function callApiPost(payload) {
+      if (!state.apiUrl) return null;
+      const resp = await fetch(state.apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await resp.json();
+    }
+
+    async function callApiGet(params) {
+      if (!state.apiUrl) return null;
+      const qs = new URLSearchParams(params).toString();
+      const resp = await fetch(`${state.apiUrl}?${qs}`);
+      return await resp.json();
+    }
+
+    function evaluatePythonCode(code, rulesJson, maxScore = 100) {
+      if (!code || code.trim().length < 5) {
+        return {
+          score: 0,
+          feedback: "មិនទាន់មានកូដ Python សម្រាប់ពិនិត្យស្វ័យប្រវត្តិទេ (រង់ចាំគ្រូពិនិត្យតំណភ្ជាប់ Colab)។"
+        };
+      }
+      let rules = { requiredKeywords: ["print"], minLines: 2 };
+      try { rules = JSON.parse(rulesJson || "{}"); } catch (e) {}
+
+      const lines = code.split("\n").filter(l => l.trim() !== "" && !l.trim().startsWith("#"));
+      const keywords = Array.isArray(rules.requiredKeywords) ? rules.requiredKeywords : [];
+      const totalChecks = 1 + keywords.length;
+      let passed = 0;
+      const issues = [];
+
+      if (lines.length >= (rules.minLines || 2)) {
+        passed++;
+      } else {
+        issues.push(`ចំនួនបន្ទាត់កូដ (${lines.length}) តិចជាងកម្រិតអប្បបរមា (${rules.minLines || 2})`);
+      }
+
+      keywords.forEach(kw => {
+        if (code.includes(kw)) passed++;
+        else issues.push(`ខ្វះពាក្យគន្លឹះ "${kw}"`);
+      });
+
+      const openParens = (code.match(/\(/g) || []).length;
+      const closeParens = (code.match(/\)/g) || []).length;
+      if (openParens !== closeParens) {
+        issues.push("ចំនួនវង់ក្រចក () មិនស្មើគ្នា");
+      }
+
+      const score = Math.round((passed / Math.max(1, totalChecks)) * maxScore);
+      const feedback = issues.length === 0
+        ? `ល្អណាស់! កូដបានឆ្លងកាត់ការតេស្តស្វ័យប្រវត្តិទាំងអស់ (${passed}/${totalChecks})។`
+        : `លទ្ធផលតេស្តស្វ័យប្រវត្តិ (${passed}/${totalChecks}): ${issues.join(" • ")}`;
+      return { score, feedback };
+    }
+
+    // =========================================================================
+    // ២. ការចូល និងការរុករកតាមកាតទាំង ៦ (Auth & PAD-TECH Quick Navigation)
+    // =========================================================================
+    function handleQuickNav(target) {
+      if (target === "textbook") {
+        window.open("https://drive.google.com/drive/folders/1nsuoS7CdA8nszkjb6nUaSFjsfwFOtPki", "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (!state.user) {
+        document.getElementById("login-id").focus();
+        showToast("សូមចូលគណនី (សិស្ស ឬគ្រូបង្រៀន) ជាមុនសិន ដើម្បីប្រើមុខងារនេះ!", "info");
+        return;
+      }
+      if (target === "home") {
+        state.activeTab = state.user.role === "teacher" ? "t-overview" : "s-hub";
+      } else if (target === "worksheets") {
+        state.activeTab = state.user.role === "teacher" ? "t-worksheets" : "s-hub";
+      } else if (target === "grades") {
+        state.activeTab = state.user.role === "teacher" ? "t-grading" : "s-progress";
+      } else if (target === "submit") {
+        state.activeTab = state.user.role === "teacher" ? "t-worksheets" : "s-submit";
+      } else if (target === "resources") {
+        state.activeTab = state.user.role === "teacher" ? "t-worksheets" : "s-hub";
+      } else if (target === "teacher-tools") {
+        state.activeTab = state.user.role === "teacher" ? "t-logs" : "s-progress";
+      }
+      renderApp();
+      document.getElementById("app-shell").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function performLogin(userId, pin) {
+      if (state.apiUrl) {
+        try {
+          const res = await callApiPost({ action: "login", userId, pin });
+          if (res.status !== "ok") {
+            showToast(res.message || "ការចូលប្រព័ន្ធបរាជ័យ", "error");
+            return;
+          }
+          state.user = res.user;
+          const dash = await callApiGet({ action: "getDashboardData", role: state.user.role, userId: state.user.id });
+          if (dash && dash.status === "ok") {
+            state.data = {
+              students: dash.students || state.data.students,
+              worksheets: dash.worksheets || [],
+              submissions: dash.submissions || [],
+              groups: dash.groups || [],
+              resources: dash.resources || [],
+              lessonLogs: dash.lessonLogs || []
+            };
+          }
+        } catch (err) {
+          showToast("មិនអាចភ្ជាប់ទៅ Apps Script API បានទេ", "error");
+          return;
+        }
+      } else {
+        if (userId.trim() === "TEACHER_01" && pin.trim() === "2027") {
+          state.user = { id: "TEACHER_01", name: "ថន សុភក្ត្រា", role: "teacher", class: "គ្រូបង្រៀន ICT" };
+        } else {
+          const st = state.data.students.find(s => String(s.Student_ID) === userId.trim());
+          if (!st) {
+            showToast("រកមិនឃើញអត្តលេខសិស្សនេះទេ (សាកល្បង 18822)", "error");
+            return;
+          }
+          if (pin.trim() !== String(st.PIN || "1234")) {
+            showToast("លេខសម្ងាត់ PIN មិនត្រឹមត្រូវទេ (Demo PIN: 1234)", "error");
+            return;
+          }
+          state.user = { id: st.Student_ID, name: st.Full_Name, role: "student", class: st.Class, email: st.Email };
+        }
+      }
+
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("user-pill").classList.remove("hidden");
+      document.getElementById("user-pill").classList.add("flex");
+      document.getElementById("nav-user-name").textContent = state.user.name;
+      document.getElementById("nav-user-role").textContent = state.user.role === "teacher" ? "គ្រូបង្រៀន ICT" : `សិស្សថ្នាក់ ${state.user.class}`;
+
+      state.activeTab = state.user.role === "teacher" ? "t-overview" : "s-hub";
+      renderApp();
+      showToast(`សូមស្វាគមន៍ ${state.user.name}!`, "success");
+    }
+
+    function logout() {
+      state.user = null;
+      document.getElementById("login-view").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("user-pill").classList.add("hidden");
+      document.getElementById("user-pill").classList.remove("flex");
+    }
+
+    // =========================================================================
+    // ៣. ការបង្ហាញផ្ទាំងប្រើប្រាស់ (Tabs & Views)
+    // =========================================================================
+    function renderApp() {
+      const tabsEl = document.getElementById("app-tabs");
+      const tabs = state.user.role === "teacher"
+        ? [
+            { id: "t-overview", label: "របាយការណ៍សិក្សា", icon: "layout-dashboard" },
+            { id: "t-grading", label: "ពិនិត្យ & Auto-Grade", icon: "check-square" },
+            { id: "t-spinner", label: "ចាប់ឆ្នោតចែកក្រុម", icon: "disc-3" },
+            { id: "t-worksheets", label: "សន្លឹកកិច្ចការ & ឯកសារ", icon: "folder-kanban" },
+            { id: "t-logs", label: "ប្រវត្តិរូប & កំណត់ហេតុ", icon: "book-open-check" },
+            { id: "t-export", label: "នាំចេញពិន្ទុ", icon: "file-spreadsheet" }
+          ]
+        : [
+            { id: "s-hub", label: "បណ្ណាល័យសន្លឹកកិច្ចការ", icon: "book-open" },
+            { id: "s-submit", label: "ប្រគល់កិច្ចការ Colab", icon: "upload-cloud" },
+            { id: "s-progress", label: "ពិន្ទុ & មតិកែលម្អ", icon: "award" }
+          ];
+
+      tabsEl.innerHTML = tabs.map(t => `
+        <button data-tab="${t.id}" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition ${state.activeTab === t.id ? 'tab-active shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+          <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+          <span>${t.label}</span>
+        </button>
+      `).join("");
+
+      tabsEl.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          renderApp();
+        });
+      });
+
+      const contentEl = document.getElementById("tab-content");
+      switch (state.activeTab) {
+        case "s-hub": renderStudentHub(contentEl); break;
+        case "s-submit": renderStudentSubmit(contentEl); break;
+        case "s-progress": renderStudentProgress(contentEl); break;
+        case "t-overview": renderTeacherOverview(contentEl); break;
+        case "t-grading": renderTeacherGrading(contentEl); break;
+        case "t-spinner": renderTeacherSpinner(contentEl); break;
+        case "t-worksheets": renderTeacherWorksheets(contentEl); break;
+        case "t-logs": renderTeacherLogs(contentEl); break;
+        case "t-export": renderTeacherExport(contentEl); break;
+      }
+      lucide.createIcons();
+    }
+
+    function renderStudentHub(container) {
+      const chapters = ["ALL", ...new Set(state.data.worksheets.map(w => w.Chapter))];
+      const filtered = state.data.worksheets.filter(w => {
+        const matchChap = state.filters.wsChapter === "ALL" || w.Chapter === state.filters.wsChapter;
+        const matchSearch = !state.filters.wsSearch || w.Title.toLowerCase().includes(state.filters.wsSearch.toLowerCase());
+        return matchChap && matchSearch;
+      });
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">បណ្ណាល័យសន្លឹកកិច្ចការ (Worksheet Hub)</h2>
+            <p class="text-sm text-slate-500">ចុច "បើកក្នុង Google Colab" ហើយជ្រើសរើស File &gt; Save a copy in Drive មុនពេលធ្វើកិច្ចការ។</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="ws-search-input" type="text" value="${state.filters.wsSearch}" placeholder="ស្វែងរកមេរៀន..."
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#192078]" />
+            <select id="ws-chap-select" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#192078]">
+              ${chapters.map(c => `<option value="${c}" ${state.filters.wsChapter === c ? 'selected' : ''}>${c === 'ALL' ? 'គ្រប់ជំពូក' : c}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${filtered.map(ws => {
+            const sub = state.data.submissions.find(s => String(s.Student_ID) === String(state.user.id) && s.Worksheet_ID === ws.Worksheet_ID);
+            const statusBadge = sub
+              ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">បានប្រគល់ (${sub.Final_Score ?? sub.Auto_Score}/${ws.Max_Score})</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">មិនទាន់ធ្វើ</span>`;
+            return `
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between gap-4 hover:border-blue-300 transition">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-[#192078]">${ws.Chapter} • ${ws.Session}</span>
+                    ${statusBadge}
+                  </div>
+                  <h3 class="font-bold text-slate-900 text-sm leading-relaxed mb-2 break-words">${ws.Title}</h3>
+                  <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                    <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ផុតកំណត់: ${ws.Due_Date || 'មិនកំណត់'}</span>
+                    <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${ws.Type === 'Group' ? 'ការងារក្រុម' : 'បុគ្គល'}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+                  <a href="${ws.Colab_URL}" target="_blank" rel="noopener noreferrer"
+                    class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold text-center flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    បើកក្នុង Google Colab
+                  </a>
+                  <button data-goto-submit="${ws.Worksheet_ID}"
+                    class="py-2 px-3 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-xs font-semibold transition">
+                    ប្រគល់កិច្ចការ
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      document.getElementById("ws-search-input").addEventListener("input", e => {
+        state.filters.wsSearch = e.target.value;
+        renderStudentHub(container);
+        lucide.createIcons();
+      });
+      document.getElementById("ws-chap-select").addEventListener("change", e => {
+        state.filters.wsChapter = e.target.value;
+        renderStudentHub(container);
+        lucide.createIcons();
+      });
+      container.querySelectorAll("[data-goto-submit]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedWsForSubmit = btn.dataset.gotoSubmit;
+          state.activeTab = "s-submit";
+          renderApp();
+        });
+      });
+    }
+
+    function renderStudentSubmit(container) {
+      const defaultWs = state.selectedWsForSubmit || (state.data.worksheets[0]?.Worksheet_ID || "");
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
+          <h2 class="text-lg font-bold text-slate-900 mb-1">ប្រគល់កិច្ចការ Google Colab</h2>
+          <p class="text-sm text-slate-500 mb-5">បិទភ្ជាប់តំណភ្ជាប់ Google Colab (Share: Anyone with the link) និងកូដ Python របស់អ្នកដើម្បីទទួលការពិនិត្យស្វ័យប្រវត្តិភ្លាមៗ។</p>
+
+          <form id="student-submit-form" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">ជ្រើសរើសសន្លឹកកិច្ចការ</label>
+              <select id="sub-ws-id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#192078]">
+                ${state.data.worksheets.map(w => `<option value="${w.Worksheet_ID}" ${w.Worksheet_ID === defaultWs ? 'selected' : ''}>${w.Title} (ផុតកំណត់: ${w.Due_Date})</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">តំណភ្ជាប់ Google Colab របស់អ្នក (Colab Link)</label>
+              <input id="sub-colab-link" type="url" required placeholder="https://colab.research.google.com/drive/..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#192078]" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-sm font-medium text-slate-700">កូដ Python សង្ខេប (សម្រាប់ Auto-Grading)</label>
+                <button type="button" id="preview-autocheck-btn" class="text-xs font-semibold text-[#192078] hover:underline flex items-center gap-1">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> សាកល្បងពិនិត្យកូដជាមុន
+                </button>
+              </div>
+              <textarea id="sub-code-snippet" rows="6" placeholder="# បិទភ្ជាប់កូដ Python របស់អ្នកនៅទីនេះ...\nprint('Hello Python')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm code-font bg-slate-50 outline-none focus:ring-2 focus:ring-[#192078]"></textarea>
+            </div>
+            <div id="autocheck-preview-box" class="hidden p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-900"></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-sm font-semibold flex items-center gap-2 transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                បញ្ជូនកិច្ចការឥឡូវនេះ
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      document.getElementById("preview-autocheck-btn").addEventListener("click", () => {
+        const wsId = document.getElementById("sub-ws-id").value;
+        const ws = state.data.worksheets.find(w => w.Worksheet_ID === wsId);
+        const code = document.getElementById("sub-code-snippet").value;
+        const res = evaluatePythonCode(code, ws?.Test_Rules_JSON, Number(ws?.Max_Score || 100));
+        const box = document.getElementById("autocheck-preview-box");
+        box.classList.remove("hidden");
+        box.innerHTML = `<strong>ពិន្ទុបឋមស្វ័យប្រវត្តិ៖ ${res.score}/${ws?.Max_Score || 100}</strong><br>${res.feedback}`;
+      });
+
+      document.getElementById("student-submit-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const wsId = document.getElementById("sub-ws-id").value;
+        const colabLink = document.getElementById("sub-colab-link").value.trim();
+        const codeSnippet = document.getElementById("sub-code-snippet").value;
+        const ws = state.data.worksheets.find(w => w.Worksheet_ID === wsId);
+
+        if (state.apiUrl) {
+          const res = await callApiPost({
+            action: "submitAssignment",
+            studentId: state.user.id,
+            studentName: state.user.name,
+            studentClass: state.user.class,
+            worksheetId: wsId,
+            colabLink,
+            codeSnippet
+          });
+          if (res?.status === "ok") {
+            state.data.submissions.push({
+              ...res.submission,
+              Student_ID: state.user.id,
+              Student_Name: state.user.name,
+              Class: state.user.class,
+              Worksheet_ID: wsId,
+              Colab_Link: colabLink,
+              Code_Snippet: codeSnippet,
+              Final_Score: res.submission.Auto_Score
+            });
+          }
+        } else {
+          const evalRes = evaluatePythonCode(codeSnippet, ws?.Test_Rules_JSON, Number(ws?.Max_Score || 100));
+          const nowStr = new Date().toISOString().slice(0, 19).replace("T", " ");
+          const isLate = ws?.Due_Date && new Date() > new Date(ws.Due_Date + "T23:59:59");
+          state.data.submissions.push({
+            Submission_ID: "SUB_" + Date.now(),
+            Timestamp: nowStr,
+            Student_ID: state.user.id,
+            Student_Name: state.user.name,
+            Class: state.user.class,
+            Worksheet_ID: wsId,
+            Colab_Link: colabLink,
+            Code_Snippet: codeSnippet,
+            Status: isLate ? "Late" : "Submitted",
+            Auto_Score: evalRes.score,
+            Final_Score: evalRes.score,
+            Feedback: evalRes.feedback,
+            Group_Name: ""
+          });
+          saveDemoData();
+        }
+        showToast("បានប្រគល់កិច្ចការដោយជោគជ័យ!", "success");
+        state.activeTab = "s-progress";
+        renderApp();
+      });
+    }
+
+    function renderStudentProgress(container) {
+      const mySubs = state.data.submissions.filter(s => String(s.Student_ID) === String(state.user.id));
+      const myGroups = state.data.groups.filter(g => String(g.Member_IDs).includes(String(state.user.id)));
+      const totalWs = state.data.worksheets.length;
+      const avg = mySubs.length > 0
+        ? Math.round((mySubs.reduce((a, b) => a + Number(b.Final_Score ?? b.Auto_Score ?? 0), 0) / mySubs.length) * 10) / 10
+        : 0;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">កិច្ចការបានប្រគល់</div>
+            <div class="text-2xl font-bold text-[#192078]">${mySubs.length} / ${totalWs}</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">មធ្យមភាគពិន្ទុ</div>
+            <div class="text-2xl font-bold text-indigo-700">${avg} / 100</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">ក្រុមសិក្សារបស់ខ្ញុំ</div>
+            <div class="text-2xl font-bold text-amber-600">${myGroups.length} ក្រុម</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="p-5 border-b border-slate-100">
+            <h3 class="font-bold text-slate-900">ប្រវត្តិការប្រគល់កិច្ចការ និងមតិកែលម្អ</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">សន្លឹកកិច្ចការ</th>
+                  <th class="px-4 py-3">កាលបរិច្ឆេទ</th>
+                  <th class="px-4 py-3">ស្ថានភាព</th>
+                  <th class="px-4 py-3">ពិន្ទុ</th>
+                  <th class="px-4 py-3">មតិកែលម្អពីគ្រូ / Auto-Grade</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${mySubs.length === 0
+                  ? `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">មិនទាន់មានកិច្ចការប្រគល់នៅឡើយទេ។</td></tr>`
+                  : mySubs.map(s => {
+                    const ws = state.data.worksheets.find(w => w.Worksheet_ID === s.Worksheet_ID);
+                    const badge = s.Status === "Graded" ? "bg-emerald-50 text-emerald-700" : s.Status === "Late" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700";
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-medium text-slate-900">
+                          <a href="${s.Colab_Link}" target="_blank" class="text-[#192078] hover:underline">${ws ? ws.Title : s.Worksheet_ID}</a>
+                        </td>
+                        <td class="px-4 py-3 text-slate-500 text-xs">${s.Timestamp}</td>
+                        <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${s.Status}</span></td>
+                        <td class="px-4 py-3 font-bold text-slate-900">${s.Final_Score ?? s.Auto_Score}</td>
+                        <td class="px-4 py-3 text-slate-600 text-xs">${s.Feedback || '-'}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeacherOverview(container) {
+      const totalStudents = state.data.students.length;
+      const totalWs = state.data.worksheets.length;
+      const totalSubs = state.data.submissions.length;
+      const gradedCount = state.data.submissions.filter(s => s.Status === "Graded").length;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">សិស្សសរុប (ថ្នាក់ 9A–9F)</div>
+            <div class="text-2xl font-bold text-slate-900">${totalStudents} នាក់</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">សន្លឹកកិច្ចការ Colab</div>
+            <div class="text-2xl font-bold text-[#192078]">${totalWs}</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">កិច្ចការបានប្រគល់</div>
+            <div class="text-2xl font-bold text-indigo-700">${totalSubs}</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 mb-1">បានដាក់ពិន្ទុរួច</div>
+            <div class="text-2xl font-bold text-emerald-700">${gradedCount} / ${totalSubs}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-4">របាយការណ៍សិក្សា និងមធ្យមភាគពិន្ទុតាមថ្នាក់ (9A–9F)</h3>
+            <div class="relative h-72">
+              <canvas id="overview-chart"></canvas>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+            <div>
+              <h3 class="font-bold text-slate-900 mb-3">កិច្ចការថ្មីៗត្រូវពិនិត្យ</h3>
+              <div class="space-y-3">
+                ${state.data.submissions.slice(-4).reverse().map(s => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-slate-900 truncate">${s.Student_Name} (${s.Class})</div>
+                      <div class="text-xs text-slate-500 truncate">${s.Worksheet_ID}</div>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg text-xs font-bold ${s.Status === 'Graded' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                      ${s.Final_Score ?? s.Auto_Score}
+                    </span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <button id="quick-go-grading" class="mt-4 w-full py-2.5 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-xs font-semibold transition">
+              ទៅកាន់ផ្ទាំងដាក់ពិន្ទុទាំងអស់
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("quick-go-grading").addEventListener("click", () => {
+        state.activeTab = "t-grading";
+        renderApp();
+      });
+
+      const subCounts = GRADE_9_CLASSES.map(c => state.data.submissions.filter(s => s.Class === c).length);
+      const avgScores = GRADE_9_CLASSES.map(c => {
+        const list = state.data.submissions.filter(s => s.Class === c);
+        return list.length ? Math.round(list.reduce((a, b) => a + Number(b.Final_Score ?? b.Auto_Score ?? 0), 0) / list.length) : 0;
+      });
+
+      const ctx = document.getElementById("overview-chart").getContext("2d");
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: GRADE_9_CLASSES,
+          datasets: [
+            { label: "ចំនួនកិច្ចការបានប្រគល់", data: subCounts, backgroundColor: "#192078", borderRadius: 6 },
+            { label: "មធ្យមភាគពិន្ទុ", data: avgScores, backgroundColor: "#f59e0b", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderTeacherGrading(container) {
+      const classes = ["ALL", ...GRADE_9_CLASSES];
+      const filtered = state.data.submissions.filter(s => {
+        const matchCls = state.filters.subClass === "ALL" || s.Class === state.filters.subClass;
+        const matchSt = state.filters.subStatus === "ALL" || s.Status === state.filters.subStatus;
+        return matchCls && matchSt;
+      });
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">ពិនិត្យ និងដាក់ពិន្ទុស្វ័យប្រវត្តិ (Auto-Grading)</h2>
+            <p class="text-sm text-slate-500">ផ្ទៀងផ្ទាត់កូដ Python និងកែសម្រួលពិន្ទុ ឬមតិកែលម្អសម្រាប់សិស្សម្នាក់ៗ។</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="filter-sub-class" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              ${classes.map(c => `<option value="${c}" ${state.filters.subClass === c ? 'selected' : ''}>${c === 'ALL' ? 'គ្រប់ថ្នាក់ (9A–9F)' : 'ថ្នាក់ ' + c}</option>`).join("")}
+            </select>
+            <select id="filter-sub-status" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="ALL" ${state.filters.subStatus === 'ALL' ? 'selected' : ''}>គ្រប់ស្ថានភាព</option>
+              <option value="Submitted" ${state.filters.subStatus === 'Submitted' ? 'selected' : ''}>Submitted (រង់ចាំពិនិត្យ)</option>
+              <option value="Graded" ${state.filters.subStatus === 'Graded' ? 'selected' : ''}>Graded (ដាក់ពិន្ទុរួច)</option>
+              <option value="Late" ${state.filters.subStatus === 'Late' ? 'selected' : ''}>Late (យឺតពេល)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">សិស្ស</th>
+                  <th class="px-4 py-3">ថ្នាក់</th>
+                  <th class="px-4 py-3">សន្លឹកកិច្ចការ</th>
+                  <th class="px-4 py-3">ស្ថានភាព</th>
+                  <th class="px-4 py-3">Auto-Score</th>
+                  <th class="px-4 py-3">ពិន្ទុចុងក្រោយ</th>
+                  <th class="px-4 py-3 text-right">សកម្មភាព</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.map(s => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-900">${s.Student_Name} <span class="text-xs text-slate-400">(${s.Student_ID})</span></td>
+                    <td class="px-4 py-3">${s.Class}</td>
+                    <td class="px-4 py-3 text-xs"><a href="${s.Colab_Link}" target="_blank" class="text-[#192078] hover:underline">${s.Worksheet_ID}</a></td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${s.Status === 'Graded' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${s.Status}</span></td>
+                    <td class="px-4 py-3 text-slate-500">${s.Auto_Score}</td>
+                    <td class="px-4 py-3 font-bold text-slate-900">${s.Final_Score ?? s.Auto_Score}</td>
+                    <td class="px-4 py-3 text-right">
+                      <button data-grade-id="${s.Submission_ID}" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#192078] text-xs font-semibold">
+                        ពិនិត្យ &amp; ដាក់ពិន្ទុ
+                      </button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("filter-sub-class").addEventListener("change", e => {
+        state.filters.subClass = e.target.value;
+        renderTeacherGrading(container);
+        lucide.createIcons();
+      });
+      document.getElementById("filter-sub-status").addEventListener("change", e => {
+        state.filters.subStatus = e.target.value;
+        renderTeacherGrading(container);
+        lucide.createIcons();
+      });
+      container.querySelectorAll("[data-grade-id]").forEach(btn => {
+        btn.addEventListener("click", () => openGradeModal(btn.dataset.gradeId));
+      });
+    }
+
+    function openGradeModal(subId) {
+      const sub = state.data.submissions.find(s => s.Submission_ID === subId);
+      if (!sub) return;
+      const ws = state.data.worksheets.find(w => w.Worksheet_ID === sub.Worksheet_ID);
+      const modal = document.getElementById("grade-modal");
+      const body = document.getElementById("grade-modal-body");
+
+      body.innerHTML = `
+        <div class="flex flex-wrap justify-between gap-2 text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div><strong>សិស្ស៖</strong> ${sub.Student_Name} (${sub.Class})</div>
+          <div><a href="${sub.Colab_Link}" target="_blank" class="text-[#192078] font-semibold hover:underline">បើកឯកសារ Colab ↗</a></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-slate-600 uppercase">កូដ Python របស់សិស្ស</label>
+            <button id="modal-run-ai" class="text-xs font-semibold text-indigo-700 hover:underline flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> វិភាគកូដដោយ AI / Auto-Grader
+            </button>
+          </div>
+          <pre class="p-3.5 rounded-xl bg-slate-900 text-emerald-300 text-xs code-font overflow-x-auto">${(sub.Code_Snippet || "# មិនមានកូដបញ្ចូល").replace(/</g, "&lt;")}</pre>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ពិន្ទុ (/${ws?.Max_Score || 100})</label>
+            <input id="modal-score-input" type="number" min="0" max="${ws?.Max_Score || 100}" value="${sub.Final_Score ?? sub.Auto_Score}"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">មតិកែលម្អ</label>
+            <input id="modal-feedback-input" type="text" value="${(sub.Feedback || '').replace(/"/g, '&quot;')}"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="modal-save-grade" class="px-5 py-2 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-sm font-semibold">
+            រក្សាទុកពិន្ទុ
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      lucide.createIcons();
+
+      document.getElementById("modal-run-ai").addEventListener("click", async () => {
+        if (state.apiUrl) {
+          const aiRes = await callApiPost({ action: "aiAnalyzeCode", code: sub.Code_Snippet, worksheetTitle: ws?.Title || "" });
+          if (aiRes?.status === "ok") {
+            document.getElementById("modal-feedback-input").value = aiRes.analysis;
+            showToast("បានវិភាគកូដរួចរាល់!", "success");
+            return;
+          }
+        }
+        const localEval = evaluatePythonCode(sub.Code_Snippet, ws?.Test_Rules_JSON, Number(ws?.Max_Score || 100));
+        document.getElementById("modal-score-input").value = localEval.score;
+        document.getElementById("modal-feedback-input").value = localEval.feedback;
+        showToast("បានគណនា Auto-Grade រួចរាល់!", "info");
+      });
+
+      document.getElementById("modal-save-grade").addEventListener("click", async () => {
+        const finalScore = Number(document.getElementById("modal-score-input").value);
+        const feedback = document.getElementById("modal-feedback-input").value;
+        if (state.apiUrl) {
+          await callApiPost({ action: "gradeSubmission", submissionId: sub.Submission_ID, finalScore, feedback });
+        }
+        sub.Status = "Graded";
+        sub.Final_Score = finalScore;
+        sub.Feedback = feedback;
+        saveDemoData();
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        showToast("បានរក្សាទុកពិន្ទុសិស្សរួចរាល់!", "success");
+        renderApp();
+      });
+    }
+
+    function renderTeacherSpinner(container) {
+      const groupWorksheets = state.data.worksheets;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col items-center">
+            <h2 class="text-lg font-bold text-slate-900 self-start mb-1">កងចាប់ឆ្នោតចែកក្រុមឆ្លាតវៃ (Smart Group Spinner)</h2>
+            <p class="text-sm text-slate-500 self-start mb-4">ជ្រើសរើសថ្នាក់ (9A–9F) និងចំនួនសមាជិកក្នុងមួយក្រុម រួចបង្វិលដើម្បីបង្កើតក្រុមដោយចៃដន្យ។</p>
+
+            <div class="w-full grid grid-cols-2 gap-3 mb-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">ថ្នាក់</label>
+                <select id="spin-class" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  ${GRADE_9_CLASSES.map(c => `<option value="${c}">${c}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">សមាជិក / ក្រុម</label>
+                <input id="spin-size" type="number" min="2" max="8" value="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+
+            <div class="w-full mb-4">
+              <label class="block text-xs font-medium text-slate-600 mb-1">សន្លឹកកិច្ចការក្រុម (Group Colab)</label>
+              <select id="spin-ws" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                ${groupWorksheets.map(w => `<option value="${w.Worksheet_ID}">${w.Title}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="relative my-2">
+              <div class="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-rose-600 mx-auto -mb-2 relative z-10"></div>
+              <canvas id="spinner-canvas" width="280" height="280" class="max-w-full"></canvas>
+            </div>
+
+            <button id="spin-start-btn" class="mt-4 w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm">
+              <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+              បង្វិលកងចាប់ឆ្នោតចែកក្រុម!
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">លទ្ធផលក្រុមដែលបានបង្កើត</h3>
+                <button id="save-groups-btn" class="hidden px-3.5 py-1.5 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-xs font-semibold">
+                  រក្សាទុកទៅ Google Sheets
+                </button>
+              </div>
+              <div id="spinner-results" class="space-y-3 max-h-[400px] overflow-y-auto">
+                ${state.data.groups.map(g => `
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="font-bold text-[#192078] text-sm">${g.Group_Name} (ថ្នាក់ ${g.Class})</span>
+                      <a href="${g.Group_Colab_URL || '#'}" target="_blank" class="text-xs text-indigo-700 hover:underline">Group Colab ↗</a>
+                    </div>
+                    <p class="text-xs text-slate-600">${g.Member_Names}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      drawSpinnerWheel(0, ["ក្រុម ១", "ក្រុម ២", "ក្រុម ៣", "ក្រុម ៤", "ក្រុម ៥", "ក្រុម ៦"]);
+
+      document.getElementById("spin-start-btn").addEventListener("click", () => {
+        if (state.isSpinning) return;
+        const cls = document.getElementById("spin-class").value;
+        const size = Math.max(2, Number(document.getElementById("spin-size").value || 3));
+        const wsId = document.getElementById("spin-ws").value;
+        const ws = state.data.worksheets.find(w => w.Worksheet_ID === wsId);
+        const classStudents = state.data.students.filter(s => s.Class === cls);
+
+        if (classStudents.length === 0) {
+          showToast(`មិនទាន់មានទិន្នន័យសិស្សក្នុងថ្នាក់ ${cls} ទេ`, "error");
+          return;
+        }
+
+        state.isSpinning = true;
+        const targetAngle = state.spinnerAngle + Math.PI * 8 + Math.random() * Math.PI * 2;
+        const start = performance.now();
+        const duration = 1800;
+
+        function animate(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const cur = state.spinnerAngle + (targetAngle - state.spinnerAngle) * ease;
+          drawSpinnerWheel(cur, classStudents.map(s => s.Full_Name));
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            state.spinnerAngle = cur % (Math.PI * 2);
+            state.isSpinning = false;
+            const shuffled = [...classStudents].sort(() => Math.random() - 0.5);
+            const groups = [];
+            for (let i = 0; i < shuffled.length; i += size) {
+              const chunk = shuffled.slice(i, i + size);
+              groups.push({
+                groupName: `ក្រុមទី ${groups.length + 1}`,
+                memberIds: chunk.map(c => c.Student_ID),
+                memberNames: chunk.map(c => c.Full_Name),
+                groupColabUrl: ws ? ws.Colab_URL : ""
+              });
+            }
+            state.lastGeneratedGroups = { className: cls, worksheetId: wsId, groups };
+            document.getElementById("save-groups-btn").classList.remove("hidden");
+            document.getElementById("spinner-results").innerHTML = groups.map(g => `
+              <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-amber-900 text-sm">${g.groupName} (ថ្នាក់ ${cls})</span>
+                  <span class="text-xs text-[#192078] font-medium">${g.memberIds.length} នាក់</span>
+                </div>
+                <p class="text-xs text-slate-700">${g.memberNames.join(", ")}</p>
+              </div>
+            `).join("");
+            showToast(`បានបង្កើត ${groups.length} ក្រុមដោយចៃដន្យ!`, "success");
+          }
+        }
+        requestAnimationFrame(animate);
+      });
+
+      document.getElementById("save-groups-btn").addEventListener("click", async () => {
+        if (!state.lastGeneratedGroups?.groups) return;
+        const { className, worksheetId, groups } = state.lastGeneratedGroups;
+        if (state.apiUrl) {
+          await callApiPost({ action: "saveGroups", className, worksheetId, groups });
+        }
+        groups.forEach((g, idx) => {
+          state.data.groups.unshift({
+            Group_ID: "GRP_" + Date.now() + "_" + idx,
+            Worksheet_ID: worksheetId,
+            Class: className,
+            Group_Name: g.groupName,
+            Member_IDs: g.memberIds.join(", "),
+            Member_Names: g.memberNames.join(", "),
+            Group_Colab_URL: g.groupColabUrl,
+            Created_At: new Date().toISOString().slice(0, 16).replace("T", " ")
+          });
+        });
+        saveDemoData();
+        showToast("បានរក្សាទុកក្រុមថ្មីទាំងអស់រួចរាល់!", "success");
+        renderTeacherSpinner(container);
+        lucide.createIcons();
+      });
+    }
+
+    function drawSpinnerWheel(angle, labels) {
+      const canvas = document.getElementById("spinner-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 10;
+      const colors = ["#192078", "#f59e0b", "#0891b2", "#059669", "#e11d48", "#7c3aed"];
+      const slice = (Math.PI * 2) / Math.max(1, labels.length);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      labels.forEach((lbl, i) => {
+        const start = angle + i * slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, start + slice);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11px sans-serif";
+        ctx.fillText(lbl.slice(0, 14), r - 14, 4);
+        ctx.restore();
+      });
+    }
+
+    function renderTeacherWorksheets(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-3">បន្ថែមសន្លឹកកិច្ចការ Colab ថ្មី</h3>
+            <form id="add-ws-form" class="space-y-3">
+              <input id="new-ws-chapter" type="text" required placeholder="ជំពូក (ឧ. ជំពូកទី៣)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="new-ws-session" type="text" required placeholder="វគ្គ (ឧ. វគ្គទី០១)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="new-ws-title" type="text" required placeholder="ចំណងជើងសន្លឹកកិច្ចការ" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="new-ws-url" type="url" required placeholder="https://colab.research.google.com/drive/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="new-ws-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  <option value="Individual">បុគ្គល</option>
+                  <option value="Group">ក្រុម</option>
+                </select>
+                <input id="new-ws-due" type="date" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-sm font-semibold">
+                បោះពុម្ពសន្លឹកកិច្ចការ
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200">
+              <h3 class="font-bold text-slate-900 mb-3">ឃ្លាំងផ្ទុកឯកសារបង្រៀន (Personal Resource Manager)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${state.data.resources.map(r => `
+                  <a href="${r.Drive_URL}" target="_blank" rel="noopener noreferrer"
+                    class="p-3.5 rounded-xl border border-slate-200 hover:border-[#192078] bg-slate-50 flex items-center justify-between gap-2 transition">
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-[#192078]">${r.Category}</div>
+                      <div class="text-sm font-medium text-slate-900 truncate">${r.Title}</div>
+                    </div>
+                    <i data-lucide="external-link" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                  </a>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("add-ws-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const payload = {
+          action: "addWorksheet",
+          chapter: document.getElementById("new-ws-chapter").value,
+          session: document.getElementById("new-ws-session").value,
+          title: document.getElementById("new-ws-title").value,
+          colabUrl: document.getElementById("new-ws-url").value,
+          type: document.getElementById("new-ws-type").value,
+          dueDate: document.getElementById("new-ws-due").value,
+          maxScore: 100
+        };
+        if (state.apiUrl) await callApiPost(payload);
+        state.data.worksheets.push({
+          Worksheet_ID: "WS_" + Date.now(),
+          Chapter: payload.chapter,
+          Session: payload.session,
+          Title: payload.title,
+          Type: payload.type,
+          Colab_URL: payload.colabUrl,
+          Due_Date: payload.dueDate,
+          Max_Score: 100,
+          Test_Rules_JSON: '{"requiredKeywords":["print"],"minLines":2}',
+          Status: "Published"
+        });
+        saveDemoData();
+        showToast("បានបន្ថែមសន្លឹកកិច្ចការថ្មីរួចរាល់!", "success");
+        renderTeacherWorksheets(container);
+        lucide.createIcons();
+      });
+    }
+
+    function renderTeacherLogs(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl bg-[#192078] text-white flex items-center justify-center text-xl font-bold">ថ.ស</div>
+              <div>
+                <h3 class="font-bold text-slate-900">ថន សុភក្ត្រា</h3>
+                <p class="text-xs text-slate-500">គ្រូបង្រៀន ICT (ថ្នាក់ 9A–9F) • វិទ្យាល័យព្រះអង្គឌួង</p>
+              </div>
+            </div>
+            <form id="lesson-log-form" class="space-y-3 pt-3 border-t border-slate-100">
+              <h4 class="font-bold text-sm text-slate-800">កត់ត្រាកំណត់ហេតុបង្រៀនប្រចាំថ្ងៃ</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="log-date" type="date" required value="2026-12-02" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                <select id="log-class" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  ${GRADE_9_CLASSES.map(c => `<option value="${c}">${c}</option>`).join("")}
+                </select>
+              </div>
+              <input id="log-cs" type="text" required placeholder="ជំពូក និងវគ្គ (ឧ. ជំពូកទី២ វគ្គទី០៥)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="log-topic" type="text" required placeholder="ប្រធានបទបង្រៀន" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="log-att" type="text" placeholder="វត្តមាន (ឧ. 33/33)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <textarea id="log-notes" rows="2" placeholder="កំណត់សម្គាល់..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              <button type="submit" class="w-full py-2 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-sm font-semibold">រក្សាទុកកំណត់ហេតុ</button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100">
+              <h3 class="font-bold text-slate-900">ប្រវត្តិកំណត់ហេតុការបង្រៀន</h3>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${state.data.lessonLogs.map(l => `
+                <div class="p-4 hover:bg-slate-50">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-sm text-[#192078]">${l.Chapter_Session} — ${l.Topic}</span>
+                    <span class="text-xs text-slate-500">${l.Date} • ថ្នាក់ ${l.Class} (វត្តមាន: ${l.Attendance || '-'})</span>
+                  </div>
+                  <p class="text-xs text-slate-600">${l.Notes || ''}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("lesson-log-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const payload = {
+          action: "saveLessonLog",
+          date: document.getElementById("log-date").value,
+          className: document.getElementById("log-class").value,
+          chapterSession: document.getElementById("log-cs").value,
+          topic: document.getElementById("log-topic").value,
+          attendance: document.getElementById("log-att").value,
+          notes: document.getElementById("log-notes").value
+        };
+        if (state.apiUrl) await callApiPost(payload);
+        state.data.lessonLogs.unshift({
+          Log_ID: "LOG_" + Date.now(),
+          Date: payload.date,
+          Class: payload.className,
+          Chapter_Session: payload.chapterSession,
+          Topic: payload.topic,
+          Attendance: payload.attendance,
+          Notes: payload.notes,
+          Status: "Completed"
+        });
+        saveDemoData();
+        showToast("បានរក្សាទុកកំណត់ហេតុបង្រៀន!", "success");
+        renderTeacherLogs(container);
+        lucide.createIcons();
+      });
+    }
+
+    function renderTeacherExport(container) {
+      const rows = state.data.students
+        .filter(s => state.filters.gbClass === "ALL" || s.Class === state.filters.gbClass)
+        .map(st => {
+          const subs = state.data.submissions.filter(sub => String(sub.Student_ID) === String(st.Student_ID));
+          const total = subs.reduce((a, b) => a + Number(b.Final_Score ?? b.Auto_Score ?? 0), 0);
+          const avg = subs.length ? Math.round((total / subs.length) * 10) / 10 : 0;
+          return { ...st, submittedCount: subs.length, total, avg };
+        });
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">នាំចេញពិន្ទុស្វ័យប្រវត្តិ (Auto-Sync Grades)</h2>
+            <p class="text-sm text-slate-500">ទាញយកតារាងពិន្ទុសរុបជាឯកសារ CSV (គាំទ្រអក្សរខ្មែរ UTF-8 ក្នុង Excel) ឬធ្វើសមកាលកម្មទៅសន្លឹក Gradebook_Export។</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="gb-class-filter" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="ALL" ${state.filters.gbClass === 'ALL' ? 'selected' : ''}>គ្រប់ថ្នាក់ (9A–9F)</option>
+              ${GRADE_9_CLASSES.map(c => `<option value="${c}" ${state.filters.gbClass === c ? 'selected' : ''}>ថ្នាក់ ${c}</option>`).join("")}
+            </select>
+            <button id="sync-sheets-gb-btn" class="px-4 py-2 rounded-xl border border-[#192078] text-[#192078] hover:bg-blue-50 text-sm font-semibold">
+              Sync ទៅ Google Sheets
+            </button>
+            <button id="export-csv-btn" class="px-4 py-2 rounded-xl bg-[#192078] hover:bg-[#121759] text-white text-sm font-semibold flex items-center gap-2">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              ទាញយក CSV (Excel)
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">អត្តលេខ</th>
+                  <th class="px-4 py-3">គោត្តនាម និងនាម</th>
+                  <th class="px-4 py-3">ភេទ</th>
+                  <th class="px-4 py-3">ថ្នាក់</th>
+                  <th class="px-4 py-3">កិច្ចការបានធ្វើ</th>
+                  <th class="px-4 py-3">ពិន្ទុសរុប</th>
+                  <th class="px-4 py-3">មធ្យមភាគ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(r => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium">${r.Student_ID}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-900">${r.Full_Name}</td>
+                    <td class="px-4 py-3">${r.Gender}</td>
+                    <td class="px-4 py-3">${r.Class}</td>
+                    <td class="px-4 py-3">${r.submittedCount}</td>
+                    <td class="px-4 py-3 font-bold text-[#192078]">${r.total}</td>
+                    <td class="px-4 py-3 font-bold text-indigo-700">${r.avg}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("gb-class-filter").addEventListener("change", e => {
+        state.filters.gbClass = e.target.value;
+        renderTeacherExport(container);
+        lucide.createIcons();
+      });
+
+      document.getElementById("sync-sheets-gb-btn").addEventListener("click", async () => {
+        if (state.apiUrl) {
+          const res = await callApiPost({ action: "exportGrades" });
+          showToast(`បានធ្វើបច្ចុប្បន្នភាព Gradebook_Export (${res?.count || 0} នាក់)!`, "success");
+        } else {
+          showToast("បានត្រៀមទិន្នន័យ Gradebook រួចរាល់ (ភ្ជាប់ Apps Script API ដើម្បីសរសេរចូល Google Sheets)!", "info");
+        }
+      });
+
+      document.getElementById("export-csv-btn").addEventListener("click", () => {
+        const headers = ["Student_ID", "Full_Name", "Gender", "Class", "Submitted_Count", "Total_Score", "Average_Score"];
+        const csvLines = [
+          headers.join(","),
+          ...rows.map(r => [r.Student_ID, `"${r.Full_Name}"`, r.Gender, r.Class, r.submittedCount, r.total, r.avg].join(","))
+        ];
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `PAD_Grade9_ICT_Grades_${state.filters.gbClass}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("បានទាញយកឯកសារ CSV សម្រាប់ Excel រួចរាល់!", "success");
+      });
+    }
+
+    // =========================================================================
+    // ៤. Event Listeners Initialization
+    // =========================================================================
+    document.querySelectorAll("[data-quick-nav]").forEach(btn => {
+      btn.addEventListener("click", () => handleQuickNav(btn.dataset.quickNav));
+    });
+    document.getElementById("nav-home-brand").addEventListener("click", () => handleQuickNav("home"));
+
+    document.getElementById("login-form").addEventListener("submit", e => {
+      e.preventDefault();
+      performLogin(document.getElementById("login-id").value, document.getElementById("login-pin").value);
+    });
+    document.getElementById("demo-student-btn").addEventListener("click", () => performLogin("18822", "1234"));
+    document.getElementById("demo-teacher-btn").addEventListener("click", () => performLogin("TEACHER_01", "2027"));
+    document.getElementById("logout-btn").addEventListener("click", logout);
+
+    document.getElementById("open-api-modal").addEventListener("click", () => {
+      document.getElementById("api-url-input").value = state.apiUrl || "";
+      document.getElementById("api-modal").classList.remove("hidden");
+      document.getElementById("api-modal").classList.add("flex");
+    });
+    document.getElementById("close-api-modal").addEventListener("click", () => {
+      document.getElementById("api-modal").classList.add("hidden");
+      document.getElementById("api-modal").classList.remove("flex");
+    });
+    document.getElementById("save-api-btn").addEventListener("click", () => {
+      const val = document.getElementById("api-url-input").value.trim();
+      if (val && !val.startsWith("https://")) {
+        showToast("សូមបញ្ចូលតំណភ្ជាប់ HTTPS ត្រឹមត្រូវ", "error");
+        return;
+      }
+      state.apiUrl = val;
+      try { localStorage.setItem(APP_CONFIG.API_URL_KEY, val); } catch (e) {}
+      updateModeBadge();
+      document.getElementById("api-modal").classList.add("hidden");
+      document.getElementById("api-modal").classList.remove("flex");
+      showToast(val ? "បានភ្ជាប់ទៅ Google Apps Script API!" : "បានប្តូរទៅ Demo Mode", "success");
+    });
+    document.getElementById("reset-demo-btn").addEventListener("click", () => {
+      state.apiUrl = "";
+      try { localStorage.removeItem(APP_CONFIG.API_URL_KEY); } catch (e) {}
+      updateModeBadge();
+      document.getElementById("api-modal").classList.add("hidden");
+      document.getElementById("api-modal").classList.remove("flex");
+      showToast("បានត្រឡប់ទៅ Demo Mode", "info");
+    });
+
+    document.getElementById("close-grade-modal").addEventListener("click", () => {
+      document.getElementById("grade-modal").classList.add("hidden");
+      document.getElementById("grade-modal").classList.remove("flex");
+    });
+
+    loadPersistedState();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
